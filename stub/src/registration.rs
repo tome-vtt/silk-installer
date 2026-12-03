@@ -715,6 +715,14 @@ mod tests {
     }
 
     #[test]
+    fn snapshot_finds_shortcut_paths_without_the_folders_on_disk() {
+        let mut config = config();
+        config.shortcuts.desktop = true;
+        let script = registration_snapshot_script(&config);
+        assert!(script.contains("GetFolderPath($f, 'DoNotVerify')"), "{script}");
+    }
+
+    #[test]
     fn a_failed_snapshot_does_not_return_a_cleanup_plan() {
         assert!(read_registration_snapshot("throw 'inspection failed'").is_err());
     }
@@ -819,7 +827,3 @@ mod tests {
         assert_eq!(written_app_id("Silk AppId Test Without", None), "");
     }
 }
-
-#[cfg(test)]
-#[path = "tests/shortcut_folders.rs"]
-mod shortcut_folder_tests;
