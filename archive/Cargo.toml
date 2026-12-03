@@ -6,7 +6,7 @@ license = "MIT"
 
 [dependencies]
 serde = { version = "1.0.229", features = ["derive"] }
-toml = "1.2.2"
+toml = "1.2.3"
 zip = { version = "9.8.2", default-features = false, features = ["deflate"] }
 
 [lints]
