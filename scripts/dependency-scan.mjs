@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 const CRATES_IO = new Set(['registry+https://github.com/rust-lang/crates.io-index', 'sparse+https://index.crates.io/']);
 
 // A failing diagnostic's finding, `Cargo.lock crates.io/<crate>@<version> <RUSTSEC id>`; null for any other error.
-function finding(fields) {
+function findingOf(fields) {
   const id = fields.advisory?.id;
   const [name, version, source, ...rest] = (fields.labels?.[0]?.span ?? '').split(' ');
   const ok = /^RUSTSEC-\d{4}-\d{4}$/.test(id) && name && version && CRATES_IO.has(source) && !rest.length;
@@ -24,13 +24,15 @@ const parse = (line) => {
 };
 
 // Every finding of `cargo deny --format json check advisories`'s output, sorted; null unless the report is whole: one
-// summary counting exactly the errors listed, each an advisory on a crates.io crate, and no line cut mid-JSON.
+// summary counting exactly the errors listed, each an advisory on a crates.io crate, no error logged (a failed
+// advisory database fetch, say) and no line cut mid-JSON.
 export function findings(output) {
   const items = output.split(/\r?\n/).filter((l) => l.startsWith('{')).map(parse);
   const summaries = items.filter((d) => d?.type === 'summary');
   const errors = items.filter((d) => d?.type === 'diagnostic' && d.fields?.severity === 'error');
-  const found = errors.map((d) => finding(d.fields));
-  const whole = !items.includes(undefined) && summaries.length === 1 && found.length > 0 && !found.includes(null);
+  const logged = items.some((d) => d?.type === 'log' && d.fields?.level === 'ERROR');
+  const found = errors.map((d) => findingOf(d.fields));
+  const whole = !items.includes(undefined) && !logged && summaries.length === 1 && found.length > 0 && !found.includes(null);
   return whole && summaries[0].fields?.advisories?.errors === found.length ? [...new Set(found)].sort() : null;
 }
 

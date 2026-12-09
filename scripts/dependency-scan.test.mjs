@@ -93,9 +93,23 @@ test("no line for a scanner error, which prints no report", () => {
   assert.equal(findings(""), null);
 });
 
+// The summary's count matches the whole lines alone, so only the cut line itself can stop the list.
 test("no line when a line of the report is cut mid-JSON", () => {
   const cut = vulnerable("cookie", "0.18.2", "RUSTSEC-2026-0594").slice(0, 80);
-  assert.equal(findings(report(vulnerable("url", "2.5.8", "RUSTSEC-2026-0592"), cut, summary(2))), null);
+  assert.equal(findings(report(vulnerable("url", "2.5.8", "RUSTSEC-2026-0592"), cut, summary(1))), null);
+});
+
+test("no line when cargo-deny logs an error, such as a failed advisory database fetch", () => {
+  const log = JSON.stringify({ type: "log", fields: { timestamp: "t", level: "ERROR", message: "failed to fetch" } });
+  const warn = log.replace('"ERROR"', '"WARN"');
+  const one = vulnerable("url", "2.5.8", "RUSTSEC-2026-0592");
+  assert.equal(findings(report(log, one, summary(1))), null);
+  assert.deepEqual(findings(report(warn, one, summary(1))), ["Cargo.lock crates.io/url@2.5.8 RUSTSEC-2026-0592"]);
+});
+
+test("no line when an advisory's crate span has more than name, version and source", () => {
+  const odd = vulnerable("url", "2.5.8", "RUSTSEC-2026-0592", `${CRATES_IO} extra`);
+  assert.equal(findings(report(odd, summary(1))), null);
 });
 
 test("no line when an error is no advisory, such as a yanked crate denied", () => {
@@ -114,5 +128,5 @@ test("no line when an advisory has no RUSTSEC id", () => {
 
 test("no line for two summaries, two reports run together", () => {
   const one = vulnerable("url", "2.5.8", "RUSTSEC-2026-0592");
-  assert.equal(findings(report(one, summary(1), one, summary(1))), null);
+  assert.equal(findings(report(one, summary(1), summary(1))), null);
 });
