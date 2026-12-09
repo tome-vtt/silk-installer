@@ -52,18 +52,18 @@ const testStart = (file) => testStartOf(fs.readFileSync(path.join(root, file), '
 
 // The copy `cargo install` put in cargo's bin folder, else the tool by name: a node may leave that folder
 // off PATH, or refuse a lookup by name while running the full path (SILK-S102-T1).
-export function toolPath(cargoHome = process.env.CARGO_HOME || path.join(os.homedir(), '.cargo')) {
+export function toolPath() {
+  const cargoHome = process.env.CARGO_HOME || path.join(os.homedir(), '.cargo');
   const exe = path.join(cargoHome, 'bin', process.platform === 'win32' ? `${tool}.exe` : tool);
   return fs.existsSync(exe) ? exe : tool;
 }
 
 // The tool's JSON output for the given paths, or an error message.
 function analyse(paths) {
-  const exe = toolPath();
-  const version = spawnSync(exe, ['--version'], { encoding: 'utf8' });
+  const rca = (args) => spawnSync(toolPath(), args, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 });
+  const version = rca(['--version']);
   if (version.stdout?.trim() !== `${tool} ${pin}`) return { error: `needs ${tool} ${pin}: ${install}` };
-  const args = ['-m', '-O', 'json', '-I', '*.rs', ...paths.flatMap((p) => ['-p', p])];
-  const run = spawnSync(exe, args, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 });
+  const run = rca(['-m', '-O', 'json', '-I', '*.rs', ...paths.flatMap((p) => ['-p', p])]);
   return run.status === 0 ? { out: run.stdout } : { error: `${tool} failed: ${run.stderr ?? run.error}` };
 }
 

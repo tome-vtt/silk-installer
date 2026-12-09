@@ -36,10 +36,16 @@ test('tests start at the #[cfg(test)] that opens a mod, not at a helper above re
 
 test('the tool runs from where cargo install put it, by name only when it is not there', (t) => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'cognitive-'));
-  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
-  assert.equal(toolPath(home), 'rust-code-analysis-cli');
+  const saved = process.env.CARGO_HOME;
+  process.env.CARGO_HOME = home;
+  t.after(() => {
+    if (saved === undefined) delete process.env.CARGO_HOME;
+    else process.env.CARGO_HOME = saved;
+    fs.rmSync(home, { recursive: true, force: true });
+  });
+  assert.equal(toolPath(), 'rust-code-analysis-cli');
   const exe = path.join(home, 'bin', process.platform === 'win32' ? 'rust-code-analysis-cli.exe' : 'rust-code-analysis-cli');
   fs.mkdirSync(path.dirname(exe));
   fs.writeFileSync(exe, '');
-  assert.equal(toolPath(home), exe);
+  assert.equal(toolPath(), exe);
 });
