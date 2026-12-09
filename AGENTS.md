@@ -71,7 +71,13 @@ ticket moves the version pins.
 
 Every installer redistributes the dependency tree, so [`deny.toml`](deny.toml) checks its advisories
 and licences with cargo-deny, pinned to the same version in CI and the gate (`cargo install
-cargo-deny --version 0.20.2 --locked`, then `cargo deny --locked check`). Its licence list is permissive only: a copyleft
+cargo-deny --version 0.20.2 --locked`, then `cargo deny --locked check`). The gate splits that
+check in two: its `deny` entry runs `cargo deny --locked check bans licenses sources`, and its
+`dependencies` entry runs the advisories alone, last, through `node scripts/dependency-scan.mjs`.
+When the scan fails and its report lists every finding, the script prints Spider's
+`dependency-scan: findings: [...]` line, so a landing red only on advisories the base tip has too
+is not blocked by them; its parsing tests (`scripts/dependency-scan.test.mjs`) run through
+`node --test scripts/api.test.mjs`. Its licence list is permissive only: a copyleft
 licence goes to Bart, and only he allows one, crate by crate (MPL-2.0 so far).
 
 ## Function complexity and nesting
