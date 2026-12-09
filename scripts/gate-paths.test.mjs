@@ -36,7 +36,7 @@ const entries = gateEntries(readFileSync(new URL("../silk.yml", import.meta.url)
 const selects = (p) => entries.filter((e) => covers(e, p)).map((e) => e.name);
 
 test("every gate entry is read, each with its paths", () => {
-  assert.deepEqual(entries.map((e) => e.name), ["tests", "fmt", "complexity", "clippy", "cognitive", "deny", "workflows"]);
+  assert.deepEqual(entries.map((e) => e.name), ["tests", "fmt", "complexity", "clippy", "cognitive", "deny", "dependencies", "workflows"]);
   assert.ok(entries.every((e) => e.paths.length > 0));
 });
 
@@ -49,16 +49,21 @@ test("a nested Rust source selects tests, fmt, complexity, clippy and cognitive"
   assert.deepEqual(selects("stub/src/install.rs"), ["tests", "fmt", "complexity", "clippy", "cognitive"]);
 });
 
-test("a crate's Cargo.toml selects tests, complexity, clippy and deny", () => {
-  assert.deepEqual(selects("compiler/Cargo.toml"), ["tests", "complexity", "clippy", "deny"]);
+test("a crate's Cargo.toml selects tests, complexity, clippy, deny and dependencies", () => {
+  assert.deepEqual(selects("compiler/Cargo.toml"), ["tests", "complexity", "clippy", "deny", "dependencies"]);
 });
 
 test("the root config files keep their entries", () => {
-  assert.deepEqual(selects("Cargo.toml"), ["tests", "complexity", "clippy", "deny"]);
-  assert.deepEqual(selects("Cargo.lock"), ["tests", "clippy", "deny"]);
+  assert.deepEqual(selects("Cargo.toml"), ["tests", "complexity", "clippy", "deny", "dependencies"]);
+  assert.deepEqual(selects("Cargo.lock"), ["tests", "clippy", "deny", "dependencies"]);
   assert.deepEqual(selects("rustfmt.toml"), ["tests", "fmt"]);
   assert.deepEqual(selects("clippy.toml"), ["tests", "complexity", "clippy"]);
-  assert.deepEqual(selects("deny.toml"), ["tests", "deny"]);
+  assert.deepEqual(selects("deny.toml"), ["tests", "deny", "dependencies"]);
+});
+
+// Its parsing tests ride along in api.test.mjs; the scan itself runs on the lockfile, manifests and deny.toml.
+test("the dependency scan script selects the tests entry, not the scan", () => {
+  assert.deepEqual(selects("scripts/dependency-scan.mjs"), ["tests", "complexity", "cognitive"]);
 });
 
 test("docs/ selects no entry", () => {
