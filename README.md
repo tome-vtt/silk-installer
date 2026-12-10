@@ -30,12 +30,13 @@ Get-Content tools\silk\SHA256SUMS | ForEach-Object {
 tools\silk\silk.exe build C:\path\to\myapp.toml
 ```
 
-To publish a version, set it in each crate's `Cargo.toml` and in `stub/tauri.conf.json`, run
-`cargo build` so `Cargo.lock` follows, write its release notes in `docs/releases/v<version>.md`
-([v0.2.0's](docs/releases/v0.2.0.md), say), merge, and push a matching tag (`git tag v0.3.0; git push
-origin v0.3.0`). [.github/workflows/release.yml](.github/workflows/release.yml) builds the release,
-uses that notes file from `docs/releases/` as the release's whole description, and refuses a tag that
-differs from the crate versions.
+To publish a version, push a `v` tag of three dotted numbers on a green commit (`git tag v0.3.0; git
+push origin v0.3.0`); nothing needs bumping first. [.github/workflows/release.yml](.github/workflows/release.yml)
+sets that version in every crate, their `Cargo.lock` entries and `stub/tauri.conf.json`
+(`scripts/release-version.mjs`, moving no other dependency) before it builds, so `silk --version` and
+the stub's product version read the tag's, and it pushes nothing back. The release's description is
+`docs/releases/<tag>.md` when the tagged commit has one ([v0.2.0's](docs/releases/v0.2.0.md), say),
+else GitHub's generated notes.
 
 ## Build and run
 
@@ -48,6 +49,8 @@ cargo build --release
 # --out picks another file; --stub defaults to silk-stub.exe next to silk.exe; --no-sign skips [sign];
 # --version 1.4.2 replaces the config's version for this build (a release stamping its tag).
 .\target\release\silk.exe build C:\path\to\myapp.toml
+# Print silk's own version.
+.\target\release\silk.exe --version
 # Run it: a window showing the theme, or no window at all with --silent (exit code 0 or 1).
 C:\path\to\Sample-1.0.0-setup.exe
 C:\path\to\Sample-1.0.0-setup.exe --silent
