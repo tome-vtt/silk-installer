@@ -22,15 +22,16 @@ const _: () = assert!(cfg!(target_pointer_width = "64"), "the stub must be a 64-
 /// The config's target on this machine, `{localappdata}` and `{programfiles}` from the known-folder API.
 pub fn target_dir(config: &Config) -> Result<PathBuf, String> {
     use windows_sys::Win32::UI::Shell::{FOLDERID_LocalAppData, FOLDERID_ProgramFiles};
-    config.target_dir(&known_folder(&FOLDERID_LocalAppData)?, &known_folder(&FOLDERID_ProgramFiles)?)
+    config.target_dir(&known_folder(&FOLDERID_LocalAppData, 0)?, &known_folder(&FOLDERID_ProgramFiles, 0)?)
 }
 
-fn known_folder(id: &windows_sys::core::GUID) -> Result<String, String> {
+/// A known folder's path; `flags` are `KF_FLAG_*` values, such as `KF_FLAG_DONT_VERIFY` for a folder not on disk.
+fn known_folder(id: &windows_sys::core::GUID, flags: u32) -> Result<String, String> {
     use windows_sys::Win32::System::Com::CoTaskMemFree;
     use windows_sys::Win32::UI::Shell::SHGetKnownFolderPath;
     let mut p = std::ptr::null_mut();
     // SAFETY: `id` is a live GUID, the token null (the current user), and `p` a live out-pointer.
-    let hr = unsafe { SHGetKnownFolderPath(id, 0, std::ptr::null_mut(), &mut p) };
+    let hr = unsafe { SHGetKnownFolderPath(id, flags, std::ptr::null_mut(), &mut p) };
     // SAFETY: on success `p` is a NUL-terminated string the shell allocated, read up to its NUL before it is
     // freed below.
     let path = (hr >= 0).then(|| unsafe {
@@ -252,7 +253,7 @@ fn registration_snapshot_script(config: &Config) -> String {
     format!(
         "$ErrorActionPreference = 'Stop'; [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); \
          $shortcuts = @(foreach ($f in @({folders})) {{ \
-         $p = Join-Path ([Environment]::GetFolderPath($f)) {link}; \
+         $p = Join-Path ([Environment]::GetFolderPath($f, 'DoNotVerify')) {link}; \
          if (!(Test-Path -LiteralPath $p)) {{ $p }} }}); \
          $names = @({names}); $existing = @(); \
          if ($names.Count) {{ $existing = @((New-Object -ComObject HNetCfg.FwPolicy2).Rules | \
@@ -341,7 +342,9 @@ fn shortcut_script(product: &str, link: Option<(&Path, &Path)>, folders: &[&str]
     let q = |s: &str| format!("'{}'", s.replace('\'', "''"));
     let path = |p: &Path| q(&p.display().to_string());
     let list = folders.iter().map(|f| q(f)).collect::<Vec<_>>().join(",");
-    let lnk = format!("(Join-Path ([Environment]::GetFolderPath($f)) {})", q(&format!("{product}.lnk")));
+    // A profile may have no Start menu or desktop folder on disk yet: writing creates it, removing needs only its path.
+    let option = if link.is_some() { "Create" } else { "DoNotVerify" };
+    let lnk = format!("(Join-Path ([Environment]::GetFolderPath($f, '{option}')) {})", q(&format!("{product}.lnk")));
     let (setup, set_id) = app_id_script(app_id, &lnk, q);
     let body = match link {
         Some((exe, dir)) => format!(
@@ -695,10 +698,11 @@ mod tests {
 
     #[test]
     fn snapshot_leaves_out_disabled_shortcut_destinations() {
-        use windows_sys::Win32::UI::Shell::{FOLDERID_Desktop, FOLDERID_Programs};
+        use windows_sys::Win32::UI::Shell::{FOLDERID_Desktop, FOLDERID_Programs, KF_FLAG_DONT_VERIFY};
         let mut config = config();
         config.product = format!("Silk disabled shortcuts {}", std::process::id());
-        let link = |id| Path::new(&known_folder(id).unwrap()).join(format!("{}.lnk", config.product));
+        let flags = KF_FLAG_DONT_VERIFY.cast_unsigned();
+        let link = |id| Path::new(&known_folder(id, flags).unwrap()).join(format!("{}.lnk", config.product));
         let (start_menu, desktop) = (link(&FOLDERID_Programs), link(&FOLDERID_Desktop));
         for (on_start_menu, on_desktop, expected) in
             [(true, false, vec![start_menu]), (false, true, vec![desktop]), (false, false, vec![])]
@@ -708,6 +712,14 @@ mod tests {
             let new = read_registration_snapshot(&registration_snapshot_script(&config)).unwrap();
             assert_eq!(new.shortcuts, expected);
         }
+    }
+
+    #[test]
+    fn snapshot_finds_shortcut_paths_without_the_folders_on_disk() {
+        let mut config = config();
+        config.shortcuts.desktop = true;
+        let script = registration_snapshot_script(&config);
+        assert!(script.contains("GetFolderPath($f, 'DoNotVerify')"), "{script}");
     }
 
     #[test]
@@ -777,14 +789,14 @@ mod tests {
         assert_eq!(
             s,
             "$ErrorActionPreference = 'Stop'; foreach ($f in 'Programs','Desktop') { \
-            $s = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath($f)) 'Bart''s App.lnk')); \
+            $s = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath($f, 'Create')) 'Bart''s App.lnk')); \
             $s.TargetPath = 'C:\\A''pp\\a.exe'; $s.WorkingDirectory = 'C:\\A''pp'; $s.Save() }"
         );
         let s = shortcut_script("X", None, &["Programs"], None);
         assert_eq!(
             s,
             "$ErrorActionPreference = 'Stop'; foreach ($f in 'Programs') { \
-            Remove-Item -LiteralPath (Join-Path ([Environment]::GetFolderPath($f)) 'X.lnk') -ErrorAction SilentlyContinue }"
+            Remove-Item -LiteralPath (Join-Path ([Environment]::GetFolderPath($f, 'DoNotVerify')) 'X.lnk') -ErrorAction SilentlyContinue }"
         );
     }
 

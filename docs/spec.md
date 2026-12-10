@@ -221,7 +221,8 @@ A fixed set of built-in actions, plus one escape hatch:
   `replace_target`) and a free-space check;
 - close the running app, and launch it at finish;
 - create and remove shortcuts (Start menu, optionally desktop; the all-users ones per-machine), each carrying the config's `shortcuts.app_user_model_id` as its
-  `System.AppUserModel.ID` when set;
+  `System.AppUserModel.ID` when set; a Start menu or desktop folder missing from the profile is
+  created for the shortcut, and is no error when checking for or removing one;
 - write and remove the Installed Apps entry (HKCU or HKLM by scope), including the uninstaller (built
   and signed by `silk build`, extracted with the payload so it swaps and rolls back with it) and the
   self-deleting uninstall (after a windowed uninstall, once the window closes; a detached
