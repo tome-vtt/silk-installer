@@ -2,7 +2,11 @@
 // (SILK-S109-T1): every workspace crate, their Cargo.lock entries and the stub's tauri.conf.json, nothing else.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { stampVersion } from "./release-version.mjs";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -33,6 +37,29 @@ test("a tag sets each workspace crate's version, its Cargo.lock entry and the st
   assert.equal(JSON.parse(after["stub/tauri.conf.json"]).version, "9.10.11");
   assert.equal(changedLines(before["stub/tauri.conf.json"], after["stub/tauri.conf.json"]).length, 1);
   assert.equal(after["Cargo.toml"], before["Cargo.toml"]);
+});
+
+test("run as the workflow runs it, in a checkout, it writes the tag's version into the files", () => {
+  const dir = mkdtempSync(join(tmpdir(), "silk-release-version-"));
+  try {
+    for (const [path, text] of Object.entries(repo())) {
+      mkdirSync(dirname(join(dir, path)), { recursive: true });
+      writeFileSync(join(dir, path), text);
+    }
+    const script = fileURLToPath(new URL("./release-version.mjs", import.meta.url));
+    const run = spawnSync(process.execPath, [script, "v3.4.5"], { cwd: dir, encoding: "utf8" });
+    assert.equal(run.status, 0, run.stderr);
+    for (const crate of ["archive", "compiler", "stub"]) {
+      assert.match(readFileSync(join(dir, crate, "Cargo.toml"), "utf8"), /^version = "3\.4\.5"\r?$/m);
+    }
+    assert.equal(readFileSync(join(dir, "Cargo.lock"), "utf8").match(/^version = "3\.4\.5"\r?$/gm).length, 3);
+    assert.equal(JSON.parse(readFileSync(join(dir, "stub/tauri.conf.json"), "utf8")).version, "3.4.5");
+    const refused = spawnSync(process.execPath, [script, "3.4.5"], { cwd: dir, encoding: "utf8" });
+    assert.notEqual(refused.status, 0);
+    assert.match(refused.stderr, /tag must be v and three dotted numbers/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("no third-party crate in Cargo.lock moves, even one sharing the workspace's version", () => {

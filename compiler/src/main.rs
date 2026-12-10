@@ -10,8 +10,7 @@ use std::path::{Path, PathBuf};
 /// Microsoft's WebView2 bootstrapper (webview2/README.md), packed only when the config asks for it.
 const WEBVIEW2: &[u8] = include_bytes!("../webview2/MicrosoftEdgeWebview2Setup.exe");
 
-const USAGE: &str =
-    "usage: silk build <config.toml> [--out <file.exe>] [--stub <path>] [--version <x.y.z>] [--no-sign]";
+const USAGE: &str = "usage: silk build <config.toml> [--out <file.exe>] [--stub <path>] [--version <x.y.z>] [--no-sign], or silk --version";
 
 fn main() {
     let args: Vec<String> = env::args().skip(1).collect();
