@@ -1,4 +1,4 @@
-// silk build <config.toml> [--out <file.exe>] [--stub <path>] [--version <x.y.z>] [--no-sign]
+// silk build <config.toml> [--out <file.exe>] [--stub <path>] [--version <x.y.z>] [--no-sign], or silk --version
 // Packs what the config names into a copy of the runtime stub (docs/spec.md § 3).
 
 use silk_archive::{Archive, config};
@@ -14,7 +14,13 @@ const USAGE: &str =
     "usage: silk build <config.toml> [--out <file.exe>] [--stub <path>] [--version <x.y.z>] [--no-sign]";
 
 fn main() {
-    if let Err(e) = run(env::args().skip(1).collect()) {
+    let args: Vec<String> = env::args().skip(1).collect();
+    // The version the release workflow set from its tag (scripts/release-version.mjs).
+    if args == ["--version"] {
+        println!("silk {}", env!("CARGO_PKG_VERSION"));
+        return;
+    }
+    if let Err(e) = run(args) {
         eprintln!("error: {e}");
         std::process::exit(1);
     }
