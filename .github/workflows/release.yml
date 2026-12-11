@@ -39,8 +39,4 @@ jobs:
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
-        # docs/releases/<tag>.md when the tagged commit has one, else GitHub's generated notes.
-        run: |
-          $notes = "docs/releases/$env:GITHUB_REF_NAME.md"
-          $from = if (Test-Path -LiteralPath $notes) { '--notes-file', $notes } else { '--generate-notes' }
-          gh release create $env:GITHUB_REF_NAME dist/silk.exe dist/silk-stub.exe dist/SHA256SUMS --verify-tag @from --title $env:GITHUB_REF_NAME
+        run: ./scripts/release-create.ps1 $env:GITHUB_REF_NAME

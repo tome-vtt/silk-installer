@@ -9,6 +9,8 @@ import "./gate-paths.test.mjs";
 import "./dependency-scan.test.mjs";
 // And release-version.mjs's, the release workflow's version stamp (SILK-S109-T1).
 import "./release-version.test.mjs";
+// And release-create.ps1's, the release workflow's last step (SILK-S111-T1).
+import "./release-create.test.mjs";
 
 function load() {
   const listeners = {};
