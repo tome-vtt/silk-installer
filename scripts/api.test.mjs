@@ -7,6 +7,8 @@ import { readFileSync } from "node:fs";
 import "./gate-paths.test.mjs";
 // So do dependency-scan.mjs's parsing tests, which no other entry runs on a change to the script (SILK-S98-T1).
 import "./dependency-scan.test.mjs";
+// And release-version.mjs's, the release workflow's version stamp (SILK-S109-T1).
+import "./release-version.test.mjs";
 
 function load() {
   const listeners = {};
