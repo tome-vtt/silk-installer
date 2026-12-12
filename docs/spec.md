@@ -79,8 +79,11 @@ Like `makensis`: the author writes a config file and a theme folder, runs one co
 `.exe`. The author needs no Rust toolchain.
 
 Distribution (2026-09-29): each `v*` tag publishes a GitHub release with `silk.exe`, the unsigned
-`silk-stub.exe` and `SHA256SUMS` (`.github/workflows/release.yml`), its notes from
-`docs/releases/<tag>.md`; consumers such as Spider's workflows download a pinned version from the
+`silk-stub.exe` and `SHA256SUMS` (`.github/workflows/release.yml`). The tag alone sets the shipped
+version (2026-12-10): the workflow stamps it into every crate, their `Cargo.lock` entries and the
+stub's `tauri.conf.json` before building, so `silk --version` and the stub's product version are the
+tag's, and the tag needs no version bump first. Its notes are `docs/releases/<tag>.md` when that
+file exists, else GitHub's generated notes; consumers such as Spider's workflows download a pinned version from the
 public repository, with no secret (README).
 
 - **Runtime stub**: a prebuilt Tauri exe, the generalised form of today's `spider-installer.exe`.
@@ -136,6 +139,7 @@ public repository, with no secret (README).
   [--no-sign]`. `--version` replaces the config's `version` for this build, checked the same way, before
   anything is packed, so the installer, its uninstaller and the Installed Apps entry all carry it: a
   release pipeline stamps its tag without editing the config. `--no-sign` skips `[sign]` (§ 8).
+  `silk --version` alone prints `silk <version>`, the version silk itself was built as.
 
 ## 4. Themes
 
@@ -221,7 +225,8 @@ A fixed set of built-in actions, plus one escape hatch:
   `replace_target`) and a free-space check;
 - close the running app, and launch it at finish;
 - create and remove shortcuts (Start menu, optionally desktop; the all-users ones per-machine), each carrying the config's `shortcuts.app_user_model_id` as its
-  `System.AppUserModel.ID` when set;
+  `System.AppUserModel.ID` when set; a Start menu or desktop folder missing from the profile is
+  created for the shortcut, and is no error when checking for or removing one;
 - write and remove the Installed Apps entry (HKCU or HKLM by scope), including the uninstaller (built
   and signed by `silk build`, extracted with the payload so it swaps and rolls back with it) and the
   self-deleting uninstall (after a windowed uninstall, once the window closes; a detached

@@ -5,6 +5,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 // The silk.yml gate path tests ride along: a silk.yml change selects only the tests entry, which runs this file.
 import "./gate-paths.test.mjs";
+// So do dependency-scan.mjs's parsing tests, which no other entry runs on a change to the script (SILK-S98-T1).
+import "./dependency-scan.test.mjs";
+// And release-version.mjs's, the release workflow's version stamp (SILK-S109-T1).
+import "./release-version.test.mjs";
+// And release-create.ps1's, the release workflow's last step (SILK-S111-T1).
+import "./release-create.test.mjs";
 
 function load() {
   const listeners = {};

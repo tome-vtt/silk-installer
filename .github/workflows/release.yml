@@ -1,4 +1,5 @@
-# Push a v* tag (e.g. v0.1.0) to publish silk.exe, silk-stub.exe and SHA256SUMS as a GitHub release.
+# Push a v* tag (e.g. v0.1.0) to publish silk.exe, silk-stub.exe and SHA256SUMS as a GitHub release. The tag alone
+# sets the version: the build stamps it in first, on the runner's checkout, and pushes nothing back (SILK-S109-T1).
 # Neither exe is Authenticode-signed: silk refuses a signed stub, and [sign] signs each built installer.
 name: release
 
@@ -20,12 +21,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check the tag matches the crate versions
-        run: |
-          $want = $env:GITHUB_REF_NAME.Substring(1)
-          $bad = (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).packages |
-            Where-Object version -ne $want | ForEach-Object { "$($_.name) is $($_.version)" }
-          if ($bad) { throw "tag $env:GITHUB_REF_NAME does not match: $($bad -join ', ')" }
+      # Every crate, their own Cargo.lock entries and the stub's tauri.conf.json; no other dependency moves, so
+      # --locked below still holds. Refuses a tag that is not v and three dotted numbers.
+      - name: Set the crate versions from the tag
+        run: node scripts/release-version.mjs $env:GITHUB_REF_NAME
 
       - run: cargo build --release --locked
 
@@ -40,4 +39,4 @@ jobs:
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create $env:GITHUB_REF_NAME dist/silk.exe dist/silk-stub.exe dist/SHA256SUMS --verify-tag --notes-file "docs/releases/$env:GITHUB_REF_NAME.md" --title $env:GITHUB_REF_NAME
+        run: ./scripts/release-create.ps1 $env:GITHUB_REF_NAME
