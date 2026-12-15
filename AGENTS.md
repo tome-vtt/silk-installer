@@ -41,9 +41,10 @@ cargo fmt --all --check
 cargo clippy --workspace --all-targets --locked -- -D warnings -A clippy::cognitive_complexity
 ```
 
-`docs/` and the root Markdown files (`README.md`, this file) are guidance for people, so no test,
-lint or CI check covers them (Bart's rule): a doc can never break the build. Keep any new check off
-`docs/**` and root `*.md`.
+`docs/` and the root Markdown files (`README.md`, this file) are guidance for people, and
+`prototypes/` holds throwaway experiments, so no test, lint or CI check covers them (Bart's rule): a
+doc or a prototype can never break the build. Keep any new check off `docs/**`, `prototypes/**` and
+root `*.md`.
 
 Formatting follows [`rustfmt.toml`](rustfmt.toml) (`max_width = 120`, `use_small_heuristics =
 "Max"`, which keeps the code's one-line structs and calls); run `cargo fmt --all` before committing.

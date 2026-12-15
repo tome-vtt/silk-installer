@@ -58,16 +58,17 @@ cleanup:
 gate:
   # No entry covers docs/ (SILK-S61-T1): each recursive one ends with a `!docs/**` exclusion. Spider's
   # matcher reads every leading `!` as an exclusion, so an extglob like `!(docs)/**` matches nothing.
+  # Throwaway prototypes/ gets docs/'s checks (SILK-S97-T1), so each such entry ends `!prototypes/**` too.
   # Root Markdown gets docs/'s checks too (SILK-S99-T1): tests is the one entry reaching it, so only
   # tests has `!*.md`, which matches no `/` and so leaves a nested `.md` covered.
   - name: tests
-    paths: ["**", "!docs/**", "!*.md"]
+    paths: ["**", "!docs/**", "!prototypes/**", "!*.md"]
     run:
       - cargo test --workspace --locked
       - node --test scripts/api.test.mjs
   # Formatting (rustfmt.toml); `rustup component add` is a no-op once a node has rustfmt.
   - name: fmt
-    paths: ["**/*.rs", "rustfmt.toml", "!docs/**"]
+    paths: ["**/*.rs", "rustfmt.toml", "!docs/**", "!prototypes/**"]
     run:
       - rustup component add rustfmt
       - cargo fmt --all --check
@@ -81,6 +82,7 @@ gate:
       - complexity-baseline.json
       - "scripts/**"
       - "!docs/**"
+      - "!prototypes/**"
     run:
       - rustup component add clippy
       - node --test scripts/complexity.test.mjs
@@ -88,14 +90,14 @@ gate:
   # Every other clippy lint, warnings denied (AGENTS.md). cognitive_complexity is allowed here because
   # complexity.mjs above owns it and its baseline.
   - name: clippy
-    paths: ["**/*.rs", "**/Cargo.toml", "Cargo.lock", "clippy.toml", "!docs/**"]
+    paths: ["**/*.rs", "**/Cargo.toml", "Cargo.lock", "clippy.toml", "!docs/**", "!prototypes/**"]
     run:
       - rustup component add clippy
       - cargo clippy --workspace --all-targets --locked -- -D warnings -A clippy::cognitive_complexity
   # The cognitive complexity cap (AGENTS.md), with the pinned tool; `cargo install` is a no-op once a
   # node has that version.
   - name: cognitive
-    paths: ["**/*.rs", "cognitive-baseline.json", "scripts/**", "!docs/**"]
+    paths: ["**/*.rs", "cognitive-baseline.json", "scripts/**", "!docs/**", "!prototypes/**"]
     run:
       - cargo install rust-code-analysis-cli --version 0.0.25 --locked
       - node --test scripts/cognitive.test.mjs
@@ -103,7 +105,7 @@ gate:
   # Licences, bans and sources of the dependency tree every installer redistributes (deny.toml). The
   # pinned `cargo install` builds cargo-deny once per node, then is a no-op.
   - name: deny
-    paths: ["Cargo.lock", "**/Cargo.toml", "deny.toml", "!docs/**"]
+    paths: ["Cargo.lock", "**/Cargo.toml", "deny.toml", "!docs/**", "!prototypes/**"]
     run:
       - cargo install cargo-deny --version 0.20.2 --locked
       - cargo deny --locked check bans licenses sources
@@ -111,7 +113,7 @@ gate:
   # the base tip's own advisories is not blocked by them (pipeline-config.md § 3.15c, SILK-S98-T1). The
   # script's parsing tests run in the tests entry, through api.test.mjs.
   - name: dependencies
-    paths: ["Cargo.lock", "**/Cargo.toml", "deny.toml", "!docs/**"]
+    paths: ["Cargo.lock", "**/Cargo.toml", "deny.toml", "!docs/**", "!prototypes/**"]
     run:
       - cargo install cargo-deny --version 0.20.2 --locked
       - node scripts/dependency-scan.mjs
