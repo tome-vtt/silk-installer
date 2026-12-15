@@ -58,8 +58,10 @@ cleanup:
 gate:
   # No entry covers docs/ (SILK-S61-T1): each recursive one ends with a `!docs/**` exclusion. Spider's
   # matcher reads every leading `!` as an exclusion, so an extglob like `!(docs)/**` matches nothing.
+  # Root Markdown gets docs/'s checks too (SILK-S99-T1): tests is the one entry reaching it, so only
+  # tests has `!*.md`, which matches no `/` and so leaves a nested `.md` covered.
   - name: tests
-    paths: ["**", "!docs/**"]
+    paths: ["**", "!docs/**", "!*.md"]
     run:
       - cargo test --workspace --locked
       - node --test scripts/api.test.mjs
