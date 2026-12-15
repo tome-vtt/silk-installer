@@ -110,9 +110,9 @@ export function silencedIn(text) {
   return [...code.matchAll(/\b(allow|expect)\s*\(([^)]*)\)/g)].filter((m) => names.test(m[2])).map((m) => m[0].replace(/\s+/g, ' '));
 }
 
-// docs/ is left out: no check covers it (SILK-S61-T1).
+// docs/ and prototypes/ are left out: no check covers them (SILK-S61-T1, SILK-S97-T1).
 export function silenced(rootDir = root) {
-  const ls = spawnSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '--', '*.rs', ':!docs/**'], { cwd: rootDir, encoding: 'utf8' });
+  const ls = spawnSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '--', '*.rs', ':!docs/**', ':!prototypes/**'], { cwd: rootDir, encoding: 'utf8' });
   if (ls.status !== 0 || ls.error) return [{ kind: 'silenced', message: `git ls-files failed: ${ls.stderr ?? ls.error}` }];
   return ls.stdout.split('\n').filter(Boolean).flatMap((file) =>
     silencedIn(fs.readFileSync(path.join(rootDir, file), 'utf8')).map((hit) => ({
