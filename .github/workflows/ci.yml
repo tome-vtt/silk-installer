@@ -5,9 +5,10 @@ name: ci
 on:
   push:
     branches: [development, main]
-  # No check covers docs/ (AGENTS.md), so a docs-only pull request runs nothing (SILK-S94-T1).
+  # No check covers docs/ or prototypes/ (AGENTS.md), so a pull request touching only those runs
+  # nothing (SILK-S94-T1, SILK-S97-T1).
   pull_request:
-    paths-ignore: ["docs/**"]
+    paths-ignore: ["docs/**", "prototypes/**"]
 
 permissions:
   contents: read
