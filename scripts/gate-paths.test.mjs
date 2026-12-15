@@ -1,5 +1,5 @@
 // Which silk.yml gate entries a changed path selects (SILK-S86-T1), so a nested source still runs the checks and
-// docs/ runs none (SILK-S64-T2).
+// docs/ (SILK-S64-T2) and root Markdown (SILK-S99-T1) run none.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -69,4 +69,12 @@ test("the dependency scan script selects the tests entry, not the scan", () => {
 test("docs/ selects no entry", () => {
   assert.deepEqual(selects("docs/x.rs"), []);
   assert.deepEqual(selects("docs/a/Cargo.toml"), []);
+});
+
+// Root Markdown gets docs/'s checks (SILK-S99-T1); a change's entries are the union of its paths'.
+test("root Markdown selects no entry, nested Markdown still selects tests", () => {
+  assert.deepEqual(selects("README.md"), []);
+  assert.deepEqual(selects("AGENTS.md"), []);
+  assert.deepEqual(selects("archive/x.md"), ["tests"]);
+  assert.deepEqual(selects("stub/ui/notes.md"), ["tests"]);
 });
