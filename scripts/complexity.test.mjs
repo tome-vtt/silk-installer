@@ -82,13 +82,15 @@ test('comments, warn, deny and other lints are not silencing', () => {
   assert.deepEqual(silencedIn(text), []);
 });
 
-test('the attribute scan skips docs but reports the same Rust outside docs', (t) => {
+test('the attribute scan skips docs and prototypes but reports the same Rust outside them', (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'silk-complexity-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   execFileSync('git', ['init', '--quiet', root]);
   fs.mkdirSync(path.join(root, 'docs'));
   const rust = '#[allow(clippy::cognitive_complexity)]\nfn f() {}\n';
   fs.writeFileSync(path.join(root, 'docs', 'x.rs'), rust);
+  fs.mkdirSync(path.join(root, 'prototypes'));
+  fs.writeFileSync(path.join(root, 'prototypes', 'x.rs'), rust);
   assert.deepEqual(silenced(root), []);
   fs.writeFileSync(path.join(root, 'x.rs'), rust);
   const expected = [{ kind: 'silenced', message: 'x.rs: allow(clippy::cognitive_complexity): never silence a cap; fix the code.' }];
