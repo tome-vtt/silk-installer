@@ -5,7 +5,7 @@ edition = "2024"
 license = "MIT"
 
 [dependencies]
-serde = { version = "1.0.229", features = ["derive"] }
+serde = { version = "1.0.230", features = ["derive"] }
 toml = "1.2.3"
 zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
 
