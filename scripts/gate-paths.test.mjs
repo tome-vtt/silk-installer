@@ -45,9 +45,11 @@ test("every gate entry is read, each with its paths", () => {
 });
 
 // Spider's wildcards match dot names (SPIDER-S7149-T1), so the tests entry's `**` covers .github/ too.
-test("a workflow selects tests and workflows", () => {
+test("a workflow or dependabot.yml selects tests and workflows; the lint script also complexity and cognitive", () => {
   assert.deepEqual(selects(".github/workflows/ci.yml"), ["tests", "workflows"]);
   assert.deepEqual(selects(".github/dependabot.yml"), ["tests", "workflows"]);
+  assert.deepEqual(selects("scripts/workflow-lint.mjs"), ["tests", "complexity", "cognitive", "workflows"]);
+  assert.deepEqual(selects("scripts/workflow-lint/tools.json"), ["tests", "complexity", "cognitive", "workflows"]);
 });
 
 test("a dot folder anywhere is matched like any other", () => {
@@ -71,16 +73,20 @@ test("the root config files keep their entries", () => {
   assert.deepEqual(selects("rustfmt.toml"), ["tests", "fmt"]);
   assert.deepEqual(selects("clippy.toml"), ["tests", "complexity", "clippy"]);
   assert.deepEqual(selects("deny.toml"), ["tests", "deny", "dependencies"]);
+  assert.deepEqual(selects("complexity-baseline.json"), ["tests", "complexity"]);
+  assert.deepEqual(selects("cognitive-baseline.json"), ["tests", "cognitive"]);
 });
 
 // Its parsing tests ride along in api.test.mjs; the scan itself runs on the lockfile, manifests and deny.toml.
-test("the dependency scan script selects the tests entry, not the scan", () => {
+test("a script selects tests, complexity and cognitive; the dependency scan script not dependencies", () => {
   assert.deepEqual(selects("scripts/dependency-scan.mjs"), ["tests", "complexity", "cognitive"]);
+  assert.deepEqual(selects("scripts/complexity.mjs"), ["tests", "complexity", "cognitive"]);
 });
 
 test("docs/ selects no entry", () => {
   assert.deepEqual(selects("docs/x.rs"), []);
   assert.deepEqual(selects("docs/a/Cargo.toml"), []);
+  assert.deepEqual(selects("docs/a/b.rs"), []);
 });
 
 // Throwaway prototypes get docs/'s checks (SILK-S97-T1).
