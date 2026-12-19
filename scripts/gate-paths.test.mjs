@@ -8,7 +8,7 @@ import { posix } from "node:path";
 // Mirrors covers() and globMatches() in Spider's plugin/scripts/gate/gate-entry.mjs, which this repository does
 // not vendor: wildcards match dot names too (SPIDER-S7149-T1), by matching again with every dot swapped out.
 // ponytail: swaps every dot, as Spider does for globs without bracket classes; silk.yml's gate uses none.
-const DOT = "\u{F8FF}";
+const DOT = "⸮"; // Spider's DOT_STAND_IN
 const globMatches = (p, g) => posix.matchesGlob(p, g) || posix.matchesGlob(p.replaceAll(".", DOT), g.replaceAll(".", DOT));
 const covers = (entry, p) => {
   if (!entry.paths?.length) return true;
