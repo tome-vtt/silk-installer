@@ -41,9 +41,11 @@ test("every gate entry is read, each with its paths", () => {
 });
 
 // matchesGlob's `**` skips dot directories, so the tests entry does not cover .github/.
-test("a workflow selects only workflows, and its lint script the scripts checks too", () => {
+test("a workflow or dependabot.yml selects only workflows; the lint script also tests, complexity and cognitive", () => {
   assert.deepEqual(selects(".github/workflows/ci.yml"), ["workflows"]);
+  assert.deepEqual(selects(".github/dependabot.yml"), ["workflows"]);
   assert.deepEqual(selects("scripts/workflow-lint.mjs"), ["tests", "complexity", "cognitive", "workflows"]);
+  assert.deepEqual(selects("scripts/workflow-lint/tools.json"), ["tests", "complexity", "cognitive", "workflows"]);
 });
 
 test("a nested Rust source selects tests, fmt, complexity, clippy and cognitive", () => {
@@ -65,7 +67,7 @@ test("the root config files keep their entries", () => {
 });
 
 // Its parsing tests ride along in api.test.mjs; the scan itself runs on the lockfile, manifests and deny.toml.
-test("a script selects tests, complexity and cognitive; the dependency scan script not the scan", () => {
+test("a script selects tests, complexity and cognitive; the dependency scan script not dependencies", () => {
   assert.deepEqual(selects("scripts/dependency-scan.mjs"), ["tests", "complexity", "cognitive"]);
   assert.deepEqual(selects("scripts/complexity.mjs"), ["tests", "complexity", "cognitive"]);
 });
