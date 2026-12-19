@@ -1481,7 +1481,8 @@ mod tests {
             let cancel = &cancel;
             let watchdog = s.spawn(move || {
                 let ready = waiting.recv_timeout(Duration::from_secs(20)).is_ok();
-                let stuck = finished.recv_timeout(Duration::from_secs(3)).is_err();
+                // A real hang lasts until the cancel below, so the bound only allows for slow process teardown.
+                let stuck = finished.recv_timeout(Duration::from_secs(20)).is_err();
                 cancel.store(true, SeqCst);
                 assert!(ready, "talk program never asked for its answer");
                 stuck
@@ -1563,7 +1564,8 @@ mod tests {
                     wait_for_blocked_answer(stdin);
                     cancel.store(true, SeqCst);
                 }
-                let stuck = finished.recv_timeout(Duration::from_secs(3)).is_err();
+                // A real hang lasts until the release below, so the bound only allows for slow process teardown.
+                let stuck = finished.recv_timeout(Duration::from_secs(20)).is_err();
                 cancel.store(true, SeqCst);
                 // Release the holder only after cancellation returned, or to recover a failed test.
                 fs::write(&release, []).unwrap();
@@ -1662,7 +1664,8 @@ mod tests {
             let watchdog = s.spawn(move || {
                 // Arm only after the answer holds stdin, immediately before the injected wait failure.
                 let ready = waiting.recv_timeout(Duration::from_secs(20)).is_ok();
-                let stuck = finished.recv_timeout(Duration::from_secs(3)).is_err();
+                // A real hang lasts until the release below, so the bound only allows for slow process teardown.
+                let stuck = finished.recv_timeout(Duration::from_secs(20)).is_err();
                 // A failed test releases the non-reader, breaking the blocked write without hanging the suite.
                 fs::write(&release, []).unwrap();
                 assert!(ready, "answer never became blocked");
@@ -1688,8 +1691,9 @@ mod tests {
             )
             .unwrap_err();
             // Checked before `done` lets the watchdog release the fixtures, which would then exit by themselves. With a
-            // job, end has already waited for every exit; without one, the program's kill may still be under way.
-            let ended = if without_job { held_have_exited(&held[..1], 1000) } else { held_have_exited(&held, 0) };
+            // job, end has already waited for every exit; without one, the program's kill may still be under way, so it
+            // gets a grace a loaded machine's teardown fits in, kept under the watchdog's bound that releases the program.
+            let ended = if without_job { held_have_exited(&held[..1], 10_000) } else { held_have_exited(&held, 0) };
             let _ = done.send(());
             (error, watchdog.join().unwrap(), ended)
         });
