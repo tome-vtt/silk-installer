@@ -107,7 +107,7 @@ gate:
   - name: deny
     paths: ["Cargo.lock", "**/Cargo.toml", "deny.toml", "!docs/**", "!prototypes/**"]
     run:
-      - cargo install cargo-deny --version 0.20.2 --locked
+      - cargo install cargo-deny --version 0.22.3 --locked
       - cargo deny --locked check bans licenses sources
   # Its advisories, apart and last so a failure prints Spider's findings line and a landing red only on
   # the base tip's own advisories is not blocked by them (pipeline-config.md § 3.15c, SILK-S98-T1). The
@@ -115,7 +115,7 @@ gate:
   - name: dependencies
     paths: ["Cargo.lock", "**/Cargo.toml", "deny.toml", "!docs/**", "!prototypes/**"]
     run:
-      - cargo install cargo-deny --version 0.20.2 --locked
+      - cargo install cargo-deny --version 0.22.3 --locked
       - node scripts/dependency-scan.mjs
 
   # CI's workflows job: actionlint 1.7.12 and zizmor 1.30.1. CI's actionlint image brings its own

@@ -73,7 +73,7 @@ ticket moves the version pins.
 
 Every installer redistributes the dependency tree, so [`deny.toml`](deny.toml) checks its advisories
 and licences with cargo-deny, pinned to the same version in CI and the gate (`cargo install
-cargo-deny --version 0.20.2 --locked`). Its licence list is permissive only: a copyleft
+cargo-deny --version 0.22.3 --locked`). Its licence list is permissive only: a copyleft
 licence goes to Bart, and only he allows one, crate by crate (MPL-2.0 so far).
 
 CI runs `cargo deny --locked check` whole; the gate splits it in two. Its `deny` entry runs `cargo
