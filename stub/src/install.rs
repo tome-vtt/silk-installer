@@ -1383,8 +1383,8 @@ mod tests {
                 fs::write(&pending, std::process::id().to_string()).unwrap();
                 fs::rename(pending, release.with_extension("ready")).unwrap();
             }
-            // Longer than the test's 30s termination bound, but finite if the test runner is killed.
-            let deadline = Instant::now() + Duration::from_secs(if mode == "job-holder" { 60 } else { 20 });
+            // Well past the tests' 20s hang bounds, so a hang fails them, but finite if the test runner is killed.
+            let deadline = Instant::now() + Duration::from_secs(60);
             while !release.exists() && Instant::now() < deadline {
                 std::thread::sleep(Duration::from_millis(10));
             }
