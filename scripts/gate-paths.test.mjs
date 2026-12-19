@@ -5,11 +5,15 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { posix } from "node:path";
 
-// Mirrors covers() in Spider's plugin/scripts/gate/gate-entry.mjs, which this repository does not vendor.
+// Mirrors covers() and globMatches() in Spider's plugin/scripts/gate/gate-entry.mjs, which this repository does
+// not vendor: wildcards match dot names too (SPIDER-S7149-T1), by matching again with every dot swapped out.
+// ponytail: swaps every dot, as Spider does for globs without bracket classes; silk.yml's gate uses none.
+const DOT = "\u{F8FF}";
+const globMatches = (p, g) => posix.matchesGlob(p, g) || posix.matchesGlob(p.replaceAll(".", DOT), g.replaceAll(".", DOT));
 const covers = (entry, p) => {
   if (!entry.paths?.length) return true;
-  const excluded = entry.paths.some((g) => g.startsWith("!") && posix.matchesGlob(p, g.slice(1)));
-  return !excluded && entry.paths.some((g) => !g.startsWith("!") && posix.matchesGlob(p, g));
+  const excluded = entry.paths.some((g) => g.startsWith("!") && globMatches(p, g.slice(1)));
+  return !excluded && entry.paths.some((g) => !g.startsWith("!") && globMatches(p, g));
 };
 
 const unquote = (s) => s.trim().replace(/^(["'])(.*)\1$/, "$2");
@@ -40,9 +44,17 @@ test("every gate entry is read, each with its paths", () => {
   assert.ok(entries.every((e) => e.paths.length > 0));
 });
 
-// matchesGlob's `**` skips dot directories, so the tests entry does not cover .github/.
-test("a workflow selects only workflows", () => {
-  assert.deepEqual(selects(".github/workflows/ci.yml"), ["workflows"]);
+// Spider's wildcards match dot names (SPIDER-S7149-T1), so the tests entry's `**` covers .github/ too.
+test("a workflow selects tests and workflows", () => {
+  assert.deepEqual(selects(".github/workflows/ci.yml"), ["tests", "workflows"]);
+  assert.deepEqual(selects(".github/dependabot.yml"), ["tests", "workflows"]);
+});
+
+test("a dot folder anywhere is matched like any other", () => {
+  assert.deepEqual(selects(".claude/settings.json"), ["tests"]);
+  assert.deepEqual(selects("stub/.x/a.rs"), ["tests", "fmt", "complexity", "clippy", "cognitive"]);
+  assert.deepEqual(selects("docs/.a/b.rs"), []);
+  assert.deepEqual(selects("prototypes/.x/y.rs"), []);
 });
 
 test("a nested Rust source selects tests, fmt, complexity, clippy and cognitive", () => {
