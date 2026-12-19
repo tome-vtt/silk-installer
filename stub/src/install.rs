@@ -1692,7 +1692,7 @@ mod tests {
             .unwrap_err();
             // Checked before `done` lets the watchdog release the fixtures, which would then exit by themselves. With a
             // job, end has already waited for every exit; without one, the program's kill may still be under way, so it
-            // gets a grace a loaded machine's teardown fits in, kept under the watchdog's bound that releases the program.
+            // gets a grace a loaded machine's teardown fits in, kept under the bound after which the watchdog releases it.
             let ended = if without_job { held_have_exited(&held[..1], 10_000) } else { held_have_exited(&held, 0) };
             let _ = done.send(());
             (error, watchdog.join().unwrap(), ended)
