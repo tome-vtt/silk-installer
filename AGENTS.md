@@ -151,3 +151,9 @@ claude plugin install spider@spider
   one, and `status`, `jobs` and the other read commands take `--json`.
 - **Tickets land in Backlog.** Ready is Spider's dispatch queue; only a ticket Bart names goes there.
 - **Releases** are `v*` tags Bart pushes; `.github/workflows/release.yml` builds them. Agents never tag.
+- **Write in Simplified Technical English (ASD-STE100); expand only when asked.** Start each reply
+  with 🟣 so it stands out. Give the outcome and the action that Bart must do. Give file paths,
+  reasoning, alternatives and step lists only when Bart asks; then give them in full. An
+  instruction has a maximum of 20 words. A description has a maximum of 25 words. Use the active
+  voice and simple tenses. Use one word for one meaning. Write an instruction as a command, with
+  the condition first. Keep "the" and "a". Technical names are permitted.
