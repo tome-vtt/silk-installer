@@ -6,7 +6,7 @@ import { findings, findingsLine } from "./dependency-scan.mjs";
 
 const CRATES_IO = "registry+https://github.com/rust-lang/crates.io-index";
 
-// One diagnostic line as cargo-deny 0.20.2 prints it, trimmed to the fields the script reads and a few beside them.
+// One diagnostic line as cargo-deny 0.22.3 prints it, trimmed to the fields the script reads and a few beside them.
 const vulnerable = (name, version, id, source = CRATES_IO) =>
   JSON.stringify({
     fields: {

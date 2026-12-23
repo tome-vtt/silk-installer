@@ -5,11 +5,15 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { posix } from "node:path";
 
-// Mirrors covers() in Spider's plugin/scripts/gate/gate-entry.mjs, which this repository does not vendor.
+// Mirrors covers() and globMatches() in Spider's plugin/scripts/gate/gate-entry.mjs, which this repository does
+// not vendor: wildcards match dot names too (SPIDER-S7149-T1), by matching again with every dot swapped out.
+// ponytail: swaps every dot, as Spider does for globs without bracket classes; silk.yml's gate uses none.
+const DOT = "⸮"; // Spider's DOT_STAND_IN
+const globMatches = (p, g) => posix.matchesGlob(p, g) || posix.matchesGlob(p.replaceAll(".", DOT), g.replaceAll(".", DOT));
 const covers = (entry, p) => {
   if (!entry.paths?.length) return true;
-  const excluded = entry.paths.some((g) => g.startsWith("!") && posix.matchesGlob(p, g.slice(1)));
-  return !excluded && entry.paths.some((g) => !g.startsWith("!") && posix.matchesGlob(p, g));
+  const excluded = entry.paths.some((g) => g.startsWith("!") && globMatches(p, g.slice(1)));
+  return !excluded && entry.paths.some((g) => !g.startsWith("!") && globMatches(p, g));
 };
 
 const unquote = (s) => s.trim().replace(/^(["'])(.*)\1$/, "$2");
@@ -40,9 +44,19 @@ test("every gate entry is read, each with its paths", () => {
   assert.ok(entries.every((e) => e.paths.length > 0));
 });
 
-// matchesGlob's `**` skips dot directories, so the tests entry does not cover .github/.
-test("a workflow selects only workflows", () => {
-  assert.deepEqual(selects(".github/workflows/ci.yml"), ["workflows"]);
+// Spider's wildcards match dot names (SPIDER-S7149-T1), so the tests entry's `**` covers .github/ too.
+test("a workflow or dependabot.yml selects tests and workflows; the lint script also complexity and cognitive", () => {
+  assert.deepEqual(selects(".github/workflows/ci.yml"), ["tests", "workflows"]);
+  assert.deepEqual(selects(".github/dependabot.yml"), ["tests", "workflows"]);
+  assert.deepEqual(selects("scripts/workflow-lint.mjs"), ["tests", "complexity", "cognitive", "workflows"]);
+  assert.deepEqual(selects("scripts/workflow-lint/tools.json"), ["tests", "complexity", "cognitive", "workflows"]);
+});
+
+test("a dot folder anywhere is matched like any other", () => {
+  assert.deepEqual(selects(".claude/settings.json"), ["tests"]);
+  assert.deepEqual(selects("stub/.x/a.rs"), ["tests", "fmt", "complexity", "clippy", "cognitive"]);
+  assert.deepEqual(selects("docs/.a/b.rs"), []);
+  assert.deepEqual(selects("prototypes/.x/y.rs"), []);
 });
 
 test("a nested Rust source selects tests, fmt, complexity, clippy and cognitive", () => {
@@ -59,16 +73,20 @@ test("the root config files keep their entries", () => {
   assert.deepEqual(selects("rustfmt.toml"), ["tests", "fmt"]);
   assert.deepEqual(selects("clippy.toml"), ["tests", "complexity", "clippy"]);
   assert.deepEqual(selects("deny.toml"), ["tests", "deny", "dependencies"]);
+  assert.deepEqual(selects("complexity-baseline.json"), ["tests", "complexity"]);
+  assert.deepEqual(selects("cognitive-baseline.json"), ["tests", "cognitive"]);
 });
 
 // Its parsing tests ride along in api.test.mjs; the scan itself runs on the lockfile, manifests and deny.toml.
-test("the dependency scan script selects the tests entry, not the scan", () => {
+test("a script selects tests, complexity and cognitive; the dependency scan script not dependencies", () => {
   assert.deepEqual(selects("scripts/dependency-scan.mjs"), ["tests", "complexity", "cognitive"]);
+  assert.deepEqual(selects("scripts/complexity.mjs"), ["tests", "complexity", "cognitive"]);
 });
 
 test("docs/ selects no entry", () => {
   assert.deepEqual(selects("docs/x.rs"), []);
   assert.deepEqual(selects("docs/a/Cargo.toml"), []);
+  assert.deepEqual(selects("docs/a/b.rs"), []);
 });
 
 // Throwaway prototypes get docs/'s checks (SILK-S97-T1).
