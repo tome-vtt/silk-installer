@@ -150,7 +150,8 @@ claude plugin install spider@spider
 - **Control plane commands**: run `spider --help` to see them; `spider <command> --help` describes
   one, and `status`, `jobs` and the other read commands take `--json`.
 - **Tickets land in Backlog.** Ready is Spider's dispatch queue; only a ticket Bart names goes there.
-- **Releases** are `v*` tags Bart pushes; `.github/workflows/release.yml` builds them. Agents never tag.
+- **Releases**: Orb makes a `v*` tag only after Bart approves its tag proposal. No other agent makes a tag.
+  `.github/workflows/release.yml` builds the release from the tag.
 - **Write in Simplified Technical English (ASD-STE100); expand only when asked.** Start each reply
   with 🟣 so it stands out. Give the outcome and the action that Bart must do. Give file paths,
   reasoning, alternatives and step lists only when Bart asks; then give them in full. An
